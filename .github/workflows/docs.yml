@@ -19,10 +19,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # blog plugin uses git history for dates
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Generated lab folders are up to date
@@ -33,9 +33,12 @@ jobs:
           bash -n labs/scripts/*.sh
       - run: pip install -r requirements.txt
       - run: mkdocs build --strict
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          # Unique per attempt: "Re-run jobs" would otherwise leave two
+          # artifacts named github-pages in one run and break deploy-pages.
+          name: github-pages-${{ github.run_attempt }}
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -46,4 +49,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
