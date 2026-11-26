@@ -1,0 +1,145 @@
+# Telco Cloud learning series - one topology shared by Parts 0-8.
+#
+# Part 0: Lab Setup & SR Linux Basics
+# Boots with Parts 1..0 configured.
+# GENERATED FILE - edit labs/_source/ and run labs/build.py
+#
+#            spine1 (AS65100)        spine2 (AS65100)
+#           /    |     \            /    |     \
+#      leaf1   leaf2   borderleaf1 ------------ (full mesh leaf<->spine)
+#     AS65011  AS65012   AS65013 ==== dcgw1 (AS65200) ---- ext1
+#     |  \  \ /  /  |  \                (2x underlay + 1x VRF handoff)
+#  client1 client4 upf1 client2 client3
+#   (LACP bond)  (FRR, VLAN trunks, BGP)
+#
+# Deploy:   sudo containerlab deploy -t topology.clab.yml
+# Destroy:  sudo containerlab destroy -t topology.clab.yml --cleanup
+name: telco-cloud
+
+mgmt:
+  network: telco-cloud-mgmt
+  ipv4-subnet: 172.30.30.0/24
+
+topology:
+  kinds:
+    nokia_srlinux:
+      image: ghcr.io/nokia/srlinux:24.10.1
+    linux:
+      image: ghcr.io/srl-labs/network-multitool
+
+  nodes:
+    # ---------------- Fabric ----------------
+    spine1:
+      kind: nokia_srlinux
+    spine2:
+      kind: nokia_srlinux
+    leaf1:
+      kind: nokia_srlinux
+    leaf2:
+      kind: nokia_srlinux
+    borderleaf1:
+      kind: nokia_srlinux
+    dcgw1:
+      kind: nokia_srlinux
+
+    # ---------------- Compute (simulated VNF/CNF hosts) ----------------
+      # Gateway 10.x.x.254 only exists from Part 3 onwards (anycast IRB).
+    client1:
+      kind: linux
+      exec:
+        - ip addr add 10.10.10.1/24 dev eth1
+        - ip route add 10.0.0.0/8 via 10.10.10.254
+        - ip route add 192.0.2.0/24 via 10.10.10.254
+    client2:
+      kind: linux
+      exec:
+        - ip addr add 10.10.10.2/24 dev eth1
+        - ip route add 10.0.0.0/8 via 10.10.10.254
+        - ip route add 192.0.2.0/24 via 10.10.10.254
+    client3:
+      kind: linux
+      exec:
+        - ip addr add 10.20.20.3/24 dev eth1
+        - ip route add 10.0.0.0/8 via 10.20.20.254
+        - ip route add 192.0.2.0/24 via 10.20.20.254
+    client4:
+      # Dual-homed to leaf1 + leaf2 with an LACP (802.3ad) bond - Part 4.
+      # Requires the 'bonding' kernel module on the container host.
+      kind: linux
+      exec:
+        - ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer3+4 miimon 100
+        - ip link set eth1 down
+        - ip link set eth2 down
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set bond0 up
+        - ip addr add 10.10.10.4/24 dev bond0
+        - ip route add 10.0.0.0/8 via 10.10.10.254
+        - ip route add 192.0.2.0/24 via 10.10.10.254
+
+    # ---------------- Simulated UPF / CNF (Part 5) ----------------
+    # FRR container, L3 dual-attached to leaf1 + leaf2 over VLAN trunks:
+    #   VLAN 100 -> VRF tenant-a (user plane), VLAN 200 -> VRF oam (Linux VRF).
+    # Requires the 'vrf' kernel module on the container host.
+    upf1:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - upf1/daemons:/etc/frr/daemons
+        - upf1/frr.conf:/etc/frr/frr.conf
+      exec:
+        - ip link add oam type vrf table 200
+        - ip link set oam up
+        - ip link add link eth1 name eth1.100 type vlan id 100
+        - ip link add link eth2 name eth2.100 type vlan id 100
+        - ip link add link eth1 name eth1.200 type vlan id 200
+        - ip link add link eth2 name eth2.200 type vlan id 200
+        - ip link set eth1.200 master oam
+        - ip link set eth2.200 master oam
+        - ip link add oam-lo type dummy
+        - ip link set oam-lo master oam
+        - ip link set eth1.100 up
+        - ip link set eth2.100 up
+        - ip link set eth1.200 up
+        - ip link set eth2.200 up
+        - ip link set oam-lo up
+        - ip addr add 10.100.1.1/31 dev eth1.100
+        - ip addr add 10.100.2.1/31 dev eth2.100
+        - ip addr add 10.200.1.1/31 dev eth1.200
+        - ip addr add 10.200.2.1/31 dev eth2.200
+        - ip addr add 10.30.30.1/32 dev lo
+        - ip addr add 100.64.0.1/32 dev lo
+        - ip addr add 10.200.255.1/32 dev oam-lo
+
+    # ---------------- Outside world (behind the DCGW) ----------------
+    ext1:
+      kind: linux
+      exec:
+        - ip addr add 192.0.2.10/24 dev eth1
+        - ip route add 10.0.0.0/8 via 192.0.2.1
+
+  links:
+    # Leaf <-> Spine (IP underlay, eBGP unnumbered)
+    - endpoints: ["spine1:e1-1", "leaf1:e1-1"]
+    - endpoints: ["spine1:e1-2", "leaf2:e1-1"]
+    - endpoints: ["spine1:e1-3", "borderleaf1:e1-1"]
+    - endpoints: ["spine2:e1-1", "leaf1:e1-2"]
+    - endpoints: ["spine2:e1-2", "leaf2:e1-2"]
+    - endpoints: ["spine2:e1-3", "borderleaf1:e1-2"]
+    # Border Leaf <-> DCGW: two underlay links (ECMP) + one VRF handoff link (Part 5)
+    - endpoints: ["borderleaf1:e1-3", "dcgw1:e1-1"]
+    - endpoints: ["borderleaf1:e1-4", "dcgw1:e1-2"]
+    - endpoints: ["borderleaf1:e1-5", "dcgw1:e1-3"]
+    # Compute
+    - endpoints: ["leaf1:e1-3", "client1:eth1"]
+    - endpoints: ["leaf2:e1-3", "client2:eth1"]
+    - endpoints: ["leaf2:e1-5", "client3:eth1"]
+    - endpoints: ["leaf1:e1-4", "client4:eth1"]
+    - endpoints: ["leaf2:e1-4", "client4:eth2"]
+    # UPF / CNF: one VLAN trunk to each leaf
+    - endpoints: ["leaf1:e1-6", "upf1:eth1"]
+    - endpoints: ["leaf2:e1-6", "upf1:eth2"]
+    # External
+    - endpoints: ["dcgw1:e1-4", "ext1:eth1"]

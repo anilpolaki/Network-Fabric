@@ -1,0 +1,75 @@
+site_name: Network Fabric
+site_url: https://anilpolaki.github.io/Network-Fabric/
+site_description: Telco Cloud, Data Center Fabrics, and EVPN-VXLAN Labs with Nokia SR Linux.
+repo_url: https://github.com/anilpolaki/Network-Fabric
+repo_name: anilpolaki/Network-Fabric
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: blue
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: light blue
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search
+  - blog:
+      blog_dir: blog
+      post_date_format: medium
+
+markdown_extensions:
+  - toc:
+      permalink: true
+  - tables
+  - attr_list
+  - md_in_html
+  - footnotes
+  - admonition
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home: index.md
+  - Telco Cloud Series:
+      - series/telco-cloud.md
+      - "Part 0 · Lab Setup & SR Linux Basics": series/part-0-lab-setup.md
+      - "Part 1 · Architecture & IP Underlay": series/part-1-underlay.md
+      - "Part 2 · EVPN-VXLAN & L2 Isolation": series/part-2-evpn-l2.md
+      - "Part 3 · Anycast Gateway & Symmetric IRB": series/part-3-irb.md
+      - "Part 4 · EVPN Multihoming": series/part-4-multihoming.md
+      - "Part 5 · Multi-VRF Compute & CNF BGP Peering": series/part-5-multi-vrf-upf.md
+      - "Part 6 · North-South Breakout": series/part-6-north-south.md
+      - "Part 7 · ECMP Hashing": series/part-7-ecmp.md
+      - "Part 8 · Automated Validation with gNMI": series/part-8-automation.md
+  - Articles:
+      - blog/index.md
+  - Containerlabs: labs.md

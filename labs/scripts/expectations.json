@@ -1,0 +1,45 @@
+{
+  "_comment": "Intent for the fully built lab (end of Part 6). Part 8 checks live gNMI state against this.",
+  "spine1": {
+    "bgp_established": {"default": 6},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3"]
+  },
+  "spine2": {
+    "bgp_established": {"default": 6},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3"]
+  },
+  "leaf1": {
+    "bgp_established": {"default": 4, "tenant-a": 1, "oam": 1},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3", "ethernet-1/4", "ethernet-1/6", "lag1", "irb0"],
+    "ethernet_segments_up": ["ES-client4"],
+    "routes": {
+      "default": ["10.0.0.12/32", "10.0.0.13/32", "10.0.0.21/32"],
+      "tenant-a": ["10.10.10.0/24", "10.20.20.0/24", "100.64.0.0/16", "192.0.2.0/24"],
+      "oam": ["10.200.255.1/32"]
+    }
+  },
+  "leaf2": {
+    "bgp_established": {"default": 4, "tenant-a": 1, "oam": 1},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3", "ethernet-1/4", "ethernet-1/5", "ethernet-1/6", "lag1", "irb0"],
+    "ethernet_segments_up": ["ES-client4"],
+    "routes": {
+      "default": ["10.0.0.11/32", "10.0.0.13/32", "10.0.0.21/32"],
+      "tenant-a": ["10.10.10.0/24", "10.20.20.0/24", "100.64.0.0/16", "192.0.2.0/24"],
+      "oam": ["10.200.255.1/32"]
+    }
+  },
+  "borderleaf1": {
+    "bgp_established": {"default": 6, "tenant-a": 1},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3", "ethernet-1/4", "ethernet-1/5"],
+    "routes": {
+      "tenant-a": ["10.10.10.0/24", "10.20.20.0/24", "100.64.0.0/16", "192.0.2.0/24"]
+    }
+  },
+  "dcgw1": {
+    "bgp_established": {"default": 2, "internet": 1},
+    "interfaces_up": ["ethernet-1/1", "ethernet-1/2", "ethernet-1/3", "ethernet-1/4"],
+    "routes": {
+      "internet": ["10.10.10.0/24", "10.20.20.0/24", "100.64.0.0/16"]
+    }
+  }
+}
